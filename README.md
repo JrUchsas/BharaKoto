@@ -1,7 +1,8 @@
 # BharaKoto? (ভাড়াকতো) - BD CNG, Rickshaw & Commuter Fare Estimator
 
 [![PHP Version](https://img.shields.io/badge/PHP-8.1%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Live Demo](https://img.shields.io/badge/Live%20Site-Render-46E3B7?style=flat-square&logo=render&logoColor=111827)](https://bharakoto.onrender.com/)
 [![Leaflet.js](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=flat-square&logo=leaflet&logoColor=white)](https://leafletjs.com/)
 [![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-OSRM-7EBC6F?style=flat-square&logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-CSS%203.x-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
@@ -9,6 +10,12 @@
 [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
 **BharaKoto? (ভাড়াকতো)** is a full-stack web application and algorithmic transit engine designed for commuters in **Dhaka, Bangladesh**. It calculates realistic street fares, official meter rates, route geometries, traffic/rain surges, and DMP (Dhaka Metropolitan Police) VIP arterial road bans for non-motorized and three-wheeler vehicles.
+
+### 🌐 Live Website
+- **Commuter Fare Estimator:** [https://bharakoto.onrender.com/](https://bharakoto.onrender.com/)
+- **VIP Zone Admin Manager:** [https://bharakoto.onrender.com/admin-zones.php](https://bharakoto.onrender.com/admin-zones.php)
+
+*(Hosted on Render's free tier — initial load after 15 minutes of inactivity may take 30–60 seconds while the container wakes up.)*
 
 ---
 
@@ -114,7 +121,7 @@ flowchart TD
 
     subgraph Service_Layer [PHP Core Backend]
         Service[FareEstimatorService.php]
-        DB_Class[Database.php - PDO Singleton]
+        DB_Class[Database.php & MongoStore.php]
     end
 
     API_Est --> Service
@@ -139,7 +146,7 @@ flowchart TD
     API_Place -->|Optional Search| Barikoi
     Service -->|Live Rain Status| OWM
 
-    subgraph Storage [MySQL Database: bd_fare_estimator]
+    subgraph Storage [MongoDB Atlas: bharakotodb]
         T_Users[(users)]
         T_Nodes[(popular_nodes)]
         T_Configs[(fare_configs)]
@@ -158,35 +165,40 @@ flowchart TD
 ```
 BharaKoto/
 ├── config/
-│   ├── config.php                 # Global app configuration, environment parsing, API keys
-│   └── database.php               # PDO singleton connection handler & migration connection
+│   ├── config.php                  # Global app configuration, environment parsing, API keys
+│   └── database.php                # MongoDB singleton connection handler & sequence counters
 ├── database/
-│   ├── schema.sql                 # Complete database schema DDL & initial seed data
-│   ├── migrate.php                # CLI migration script with summary reporting
-│   ├── apply_official_dmp_bans.php# Generates precision OSRM buffered polygons for DMP corridors
-│   ├── seed_expanded_nodes.php    # Seeds 80+ comprehensive Dhaka landmarks & metro stations
-│   ├── seed_badda_nodes.php       # Seeds detailed Badda, Gulshan & Rampura transit nodes
-│   └── seed_perfect_road_zones.php# Precision road buffering utility script
+│   ├── migrate.php                 # MongoDB collection, 2dsphere index & initial seeder script
+│   ├── apply_official_dmp_bans.php # Generates precision OSRM buffered polygons for DMP corridors
+│   ├── seed_expanded_nodes.php     # Seeds 80+ comprehensive Dhaka landmarks & metro stations
+│   ├── seed_badda_nodes.php        # Seeds detailed Badda, Gulshan & Rampura transit nodes
+│   ├── seed_perfect_road_zones.php # Precision road buffering utility script
+│   ├── migrate_mysql_to_mongodb.php# Optional MySQL -> MongoDB data migrator
+│   └── schema.sql                  # Legacy MySQL schema reference
 ├── public/
-│   ├── index.php                  # Main commuter interface (Calculator, Interactive Map, Results)
-│   ├── admin-zones.php            # Administrative VIP Road & Flyover Zone Manager
+│   ├── index.php                   # Main commuter interface (Calculator, Interactive Map, Results)
+│   ├── admin-zones.php             # Administrative VIP Road & Flyover Zone Manager
 │   └── api/
-│       ├── estimate.php           # Route & Fare calculation endpoint
-│       ├── places.php             # Search autocomplete with 2.5km deduplication & OSM fallback
-│       ├── reverse.php            # Reverse geocoding (Local landmarks + OSM Nominatim)
-│       ├── zones.php              # CRUD & status toggling for restricted VIP zones
-│       ├── crowdsourced.php       # Retrieve and submit crowdsourced commuter fares
-│       └── fare-history.php       # Historical commuter fare statistics within spatial radii
+│       ├── estimate.php            # Route & Fare calculation endpoint
+│       ├── places.php              # Search autocomplete with 2.5km deduplication & OSM fallback
+│       ├── reverse.php             # Reverse geocoding (2dsphere $geoNear + OSM Nominatim)
+│       ├── zones.php               # CRUD & status toggling for restricted VIP zones
+│       ├── crowdsourced.php        # Retrieve and submit crowdsourced commuter fares
+│       └── fare-history.php        # Historical commuter fare statistics within spatial radii
 ├── src/
-│   └── FareEstimatorService.php   # Core business logic: fare formulas, routing, ray-casting bans
-└── README.md                      # Comprehensive project documentation
+│   ├── FareEstimatorService.php    # Core business logic: fare formulas, routing, ray-casting bans
+│   ├── MongoStore.php              # Native ext-mongodb database/collection wrapper
+│   ├── CsrfProtection.php          # Session-backed CSRF validation
+│   └── RateLimiter.php             # File-based API rate limiting
+├── Dockerfile                      # Production Apache + PHP 8.2 + ext-mongodb image for Render
+└── README.md                       # Comprehensive project documentation
 ```
 
 ---
 
 ## 💾 Database Schema & Seed Data
 
-The application runs on MySQL 8.0+ / MariaDB using the `utf8mb4` character set and `utf8mb4_unicode_ci` collation.
+The application runs on **MongoDB** (configured for **MongoDB Atlas** database `bharakotodb`) with `2dsphere` geospatial indexes on `popular_nodes.location` and `crowdsourced_fares.origin_location`.
 
 ### Entity Relationship Diagram
 
@@ -560,10 +572,10 @@ Returns approved recent fares with upvote counts and commuter ratings.
 ## 🚀 Setup & Installation
 
 ### Prerequisites
-- **PHP:** Version 8.1 or higher (with `pdo`, `pdo_mysql`, `curl`, and `json` extensions enabled).
-- **MySQL / MariaDB:** MySQL 8.0+ or MariaDB 10.4+.
-- **Web Server:** Built-in PHP development server, Apache, or Nginx.
-- **Internet Access:** Required for OpenStreetMap map tiles and routing API fallback calls.
+- **PHP:** Version 8.1 or higher (with `mongodb`, `curl`, `mbstring`, and `json` extensions enabled).
+- **Database:** MongoDB Atlas (free M0 tier) or a local MongoDB 6.0+ instance.
+- **Web Server:** Built-in PHP development server, Apache (`Dockerfile` included for Render), or Nginx.
+- **Internet Access:** Required for MongoDB Atlas, OpenStreetMap map tiles, and routing API calls.
 
 ---
 
@@ -571,21 +583,19 @@ Returns approved recent fares with upvote counts and commuter ratings.
 
 #### 1. Clone or Open the Repository
 ```bash
-cd "d:\All Codes\PHP Projects\BharaKoto"
+git clone https://github.com/JrUchsas/BharaKoto.git
+cd BharaKoto
 ```
 
 #### 2. Configure Environment (`.env`)
-Create a `.env` file in the root directory (or edit `config/config.php` directly):
+Create a `.env` file in the root directory (or set these in your hosting dashboard):
 ```ini
 APP_ENV=development
 APP_DEBUG=true
 DEMO_MODE=false
 
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_NAME=bd_fare_estimator
-DB_USER=root
-DB_PASS=
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
+MONGODB_DB=bharakotodb
 
 # Optional external service keys
 ORS_API_KEY=DEMO_MODE
@@ -593,8 +603,8 @@ BARIKOI_API_KEY=
 OPENWEATHER_API_KEY=
 ```
 
-#### 3. Run Database Migrations
-Execute the migration script using CLI. This creates the database and all required tables:
+#### 3. Run MongoDB Migrations & Index Setup
+Execute the migration script using CLI. This creates the collections, `2dsphere` geospatial indexes, and initial seed documents:
 ```bash
 php database/migrate.php
 ```
@@ -602,25 +612,24 @@ php database/migrate.php
 *Output summary:*
 ```
 ========================================================
- BD CNG & Rickshaw Fare Estimator: Database Migration
+ BD CNG & Rickshaw Fare Estimator: MongoDB Migration
 ========================================================
 
-[-] Connecting to MySQL server at 127.0.0.1:3306...
-[+] Connected to MySQL server successfully.
-[-] Ensuring database 'bd_fare_estimator' exists...
-[+] Using database 'bd_fare_estimator'.
-[-] Reading schema and seed definitions...
-[+] Successfully executed 12 SQL statements.
+[-] Connecting to MongoDB database 'bharakotodb'...
+[+] Connected to MongoDB successfully.
+[-] Resetting collections and creating indexes...
+[+] Indexes created.
+[-] Seeding initial data...
 
 [+] Migration and Seeding Summary:
-    - users               : 5 records
-    - popular_nodes       : 12 records
-    - fare_configs        : 4 records
-    - restricted_zones    : 2 records
-    - crowdsourced_fares  : 5 records
-    - fare_votes          : 5 records
+    - users               : 5 documents
+    - popular_nodes       : 12 documents
+    - fare_configs        : 4 documents
+    - restricted_zones    : 0 documents
+    - crowdsourced_fares  : 5 documents
+    - fare_votes          : 5 documents
 
->>> Migration completed successfully! <<<
+>>> MongoDB migration completed successfully! <<<
 ```
 
 #### 4. Seed Official DMP Road Bans & Expanded Landmarks
@@ -663,8 +672,10 @@ composer run seed-badda    # Seed Badda suburban transit hubs
 ```
 
 Open your browser and navigate to:
-- **Commuter Fare Estimator:** [http://localhost:8000/](http://localhost:8000/)
-- **VIP Zone Admin Manager:** [http://localhost:8000/admin-zones.php](http://localhost:8000/admin-zones.php)
+- **Live Production Site:** [https://bharakoto.onrender.com/](https://bharakoto.onrender.com/)
+- **Live VIP Zone Admin Manager:** [https://bharakoto.onrender.com/admin-zones.php](https://bharakoto.onrender.com/admin-zones.php)
+- **Local Commuter Fare Estimator:** [http://localhost:8000/](http://localhost:8000/)
+- **Local VIP Zone Admin Manager:** [http://localhost:8000/admin-zones.php](http://localhost:8000/admin-zones.php)
 
 ---
 
