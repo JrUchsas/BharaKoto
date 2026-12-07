@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" stroke="#065f46" stroke-width="4"/>
+  <text x="32" y="45" text-anchor="middle" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="36" font-weight="800" fill="#0f172a">ভ</text>
+</svg>
