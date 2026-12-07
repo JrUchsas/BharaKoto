@@ -26,7 +26,7 @@ final class RateLimiter
     {
         self::init();
 
-        $file = self::STORAGE_DIR . md5($key) . '.json';
+        $file = self::STORAGE_DIR . hash('sha256', $key) . '.json';
         $now = time();
         $windowStart = $now - $window;
 
@@ -58,12 +58,38 @@ final class RateLimiter
     }
 
     /**
+     * Resolve client IP safely (only trust X-Forwarded-For when behind a local/private reverse proxy)
+     */
+    private static function getClientIp(): string
+    {
+        $remoteAddr = trim((string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+        $isTrustedProxy = $remoteAddr !== 'unknown'
+            && filter_var($remoteAddr, FILTER_VALIDATE_IP) !== false
+            && filter_var($remoteAddr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+
+        if ($isTrustedProxy && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $parts = array_reverse(array_map('trim', explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])));
+            foreach ($parts as $candidate) {
+                if (filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+                    return $candidate;
+                }
+            }
+            foreach ($parts as $candidate) {
+                if (filter_var($candidate, FILTER_VALIDATE_IP) !== false) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return $remoteAddr;
+    }
+
+    /**
      * Middleware function to enforce rate limiting on an endpoint
      */
     public static function enforce(string $identifier, int $limit = self::DEFAULT_LIMIT, int $window = self::DEFAULT_WINDOW): void
     {
-        // Use IP + endpoint as key
-        $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        $ip = self::getClientIp();
         $key = "{$identifier}:{$ip}";
 
         [$allowed, $remaining, $resetTime] = self::check($key, $limit, $window);

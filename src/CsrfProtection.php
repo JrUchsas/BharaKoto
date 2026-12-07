@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/Security.php';
+
 /**
  * CSRF Protection Helper for BharaKoto
  */
@@ -15,9 +17,7 @@ final class CsrfProtection
      */
     public static function generate(): string
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        Security::startSession();
 
         $token = bin2hex(random_bytes(self::TOKEN_LENGTH));
         $_SESSION[self::TOKEN_NAME] = [
@@ -33,9 +33,7 @@ final class CsrfProtection
      */
     public static function getToken(): string
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        Security::startSession();
 
         if (empty($_SESSION[self::TOKEN_NAME]) || $_SESSION[self::TOKEN_NAME]['expires'] < time()) {
             return self::generate();
@@ -49,9 +47,7 @@ final class CsrfProtection
      */
     public static function validate(?string $token): bool
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        Security::startSession();
 
         if (!$token || empty($_SESSION[self::TOKEN_NAME])) {
             return false;

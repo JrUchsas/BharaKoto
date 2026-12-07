@@ -1,19 +1,12 @@
 <?php
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
-
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../src/Security.php';
 require_once __DIR__ . '/../../src/RateLimiter.php';
+
+Security::sendApiHeaders('GET, OPTIONS', 'Content-Type', false);
 
 // Rate limiting: 60 requests per minute per IP for reverse geocoding
 RateLimiter::enforce('reverse', 60, 60);
@@ -22,7 +15,7 @@ try {
     $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT);
     $lng = filter_var($_GET['lng'] ?? null, FILTER_VALIDATE_FLOAT);
 
-    if ($lat === false || $lng === false) {
+    if ($lat === false || $lng === false || $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
         http_response_code(400);
         echo json_encode([
             'status' => 'error',
@@ -81,7 +74,8 @@ try {
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => 4,
-        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_USERAGENT => 'BharaKoto-Dhaka-FareEstimator/1.0 (contact@bharakoto.bd)'
     ]);
     $resp = curl_exec($ch);
@@ -167,8 +161,9 @@ try {
 
 } catch (Throwable $e) {
     http_response_code(500);
+    error_log('Reverse API Error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     echo json_encode([
         'status' => 'error',
-        'message' => $e->getMessage()
+        'message' => Security::jsonErrorMessage($e)
     ]);
 }

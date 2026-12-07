@@ -1,20 +1,13 @@
 <?php
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
-
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../src/FareEstimatorService.php';
+require_once __DIR__ . '/../../src/Security.php';
 require_once __DIR__ . '/../../src/RateLimiter.php';
+
+Security::sendApiHeaders('GET, OPTIONS', 'Content-Type', false);
 
 // Rate limiting: 30 requests per minute per IP for fare history
 RateLimiter::enforce('fare-history', 30, 60);
@@ -31,11 +24,14 @@ try {
     $destLat    = filter_var($_GET['dest_lat'] ?? null, FILTER_VALIDATE_FLOAT);
     $destLng    = filter_var($_GET['dest_lng'] ?? null, FILTER_VALIDATE_FLOAT);
     $vehicle    = trim((string)($_GET['vehicle_type'] ?? 'pedal_rickshaw'));
-    $radiusKm   = filter_var($_GET['radius_km'] ?? 0.30, FILTER_VALIDATE_FLOAT);
+    $radiusRaw  = filter_var($_GET['radius_km'] ?? 0.30, FILTER_VALIDATE_FLOAT);
+    $radiusKm   = $radiusRaw !== false ? min(10.0, max(0.05, $radiusRaw)) : false;
     $days       = min(365, max(1, (int)($_GET['days'] ?? 90)));
     $limit      = min(100, max(5, (int)($_GET['limit'] ?? 50)));
 
-    if ($originLat === false || $originLng === false || $destLat === false || $destLng === false || $radiusKm === false) {
+    if ($originLat === false || $originLng === false || $destLat === false || $destLng === false || $radiusKm === false
+        || $originLat < -90 || $originLat > 90 || $destLat < -90 || $destLat > 90
+        || $originLng < -180 || $originLng > 180 || $destLng < -180 || $destLng > 180) {
         http_response_code(400);
         echo json_encode([
             'status' => 'error',
@@ -220,8 +216,9 @@ try {
 
 } catch (Throwable $e) {
     http_response_code(500);
+    error_log('Fare History API Error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     echo json_encode([
         'status' => 'error',
-        'message' => $e->getMessage()
+        'message' => Security::jsonErrorMessage($e)
     ]);
 }

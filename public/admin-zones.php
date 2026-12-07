@@ -1,7 +1,10 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../src/Security.php';
 require_once __DIR__ . '/../src/CsrfProtection.php';
+
+Security::sendPageHeaders(true);
 $csrfToken = CsrfProtection::getToken();
 ?>
 <!DOCTYPE html>
@@ -505,28 +508,31 @@ $csrfToken = CsrfProtection::getToken();
                             }
                         });
                         poly.bindTooltip(`🚫 <b>${escapeHtml(zone.zone_name)}</b>`, { sticky: true });
-                        const safeName = escapeHtml(zone.zone_name).replace(/'/g, "\\'");
+                        const zoneId = Number(zone.id) || 0;
                         const bannedVehicles = escapeHtml(String(zone.restricted_vehicles || '').replace(/,/g, ', '));
-                        poly.bindPopup(`
-                            <div class="text-xs space-y-1.5 p-1 min-w-[200px]">
-                                <div class="font-bold text-red-700 dark:text-red-400 flex items-center justify-between gap-2">
-                                    <span>🚫 ${escapeHtml(zone.zone_name)}</span>
-                                    <span class="text-[10px] bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-200 px-1.5 py-0.2 rounded font-bold">Active</span>
-                                </div>
-                                <div class="text-slate-700 dark:text-slate-200"><b>Banned:</b> ${bannedVehicles}</div>
-                                ${zone.active_start_time ? `<div class="text-slate-600 dark:text-slate-300"><b>Hours:</b> ${zone.active_start_time} - ${zone.active_end_time}</div>` : ''}
-                                ${zone.transfer_hint ? `<div class="bg-red-50 dark:bg-red-950/60 text-red-800 dark:text-red-200 p-1.5 rounded text-[11px] mt-1 border border-red-200 dark:border-red-800">${escapeHtml(zone.transfer_hint)}</div>` : ''}
-                                <div class="flex items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-700 mt-2">
-                                    <button onclick="toggleZoneStatus(${zone.id})" class="px-2 py-1 text-[11px] rounded font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
-                                        Deactivate
-                                    </button>
-                                    <button onclick="deleteZoneEntry(${zone.id}, '${safeName}')" class="px-2 py-1 text-[11px] rounded font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-800 transition flex items-center gap-1 cursor-pointer">
-                                        <svg class="w-3 h-3 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                        <span>Delete</span>
-                                    </button>
-                                </div>
+                        const popupNode = document.createElement('div');
+                        popupNode.className = 'text-xs space-y-1.5 p-1 min-w-[200px]';
+                        popupNode.innerHTML = `
+                            <div class="font-bold text-red-700 dark:text-red-400 flex items-center justify-between gap-2">
+                                <span>🚫 ${escapeHtml(zone.zone_name)}</span>
+                                <span class="text-[10px] bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-200 px-1.5 py-0.2 rounded font-bold">Active</span>
                             </div>
-                        `);
+                            <div class="text-slate-700 dark:text-slate-200"><b>Banned:</b> ${bannedVehicles}</div>
+                            ${zone.active_start_time ? `<div class="text-slate-600 dark:text-slate-300"><b>Hours:</b> ${escapeHtml(zone.active_start_time)} - ${escapeHtml(zone.active_end_time)}</div>` : ''}
+                            ${zone.transfer_hint ? `<div class="bg-red-50 dark:bg-red-950/60 text-red-800 dark:text-red-200 p-1.5 rounded text-[11px] mt-1 border border-red-200 dark:border-red-800">${escapeHtml(zone.transfer_hint)}</div>` : ''}
+                            <div class="flex items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-700 mt-2">
+                                <button type="button" data-popup-action="toggle" class="px-2 py-1 text-[11px] rounded font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                                    Deactivate
+                                </button>
+                                <button type="button" data-popup-action="delete" class="px-2 py-1 text-[11px] rounded font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-800 transition flex items-center gap-1 cursor-pointer">
+                                    <svg class="w-3 h-3 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                    <span>Delete</span>
+                                </button>
+                            </div>
+                        `;
+                        popupNode.querySelector('[data-popup-action="toggle"]').addEventListener('click', () => toggleZoneStatus(zoneId));
+                        popupNode.querySelector('[data-popup-action="delete"]').addEventListener('click', () => deleteZoneEntry(zoneId, String(zone.zone_name || '')));
+                        poly.bindPopup(popupNode);
                         existingZonesLayer.addLayer(poly);
                     } catch (e) {
                         console.error('Error adding layer for zone', zone.id, e);
@@ -547,8 +553,8 @@ $csrfToken = CsrfProtection::getToken();
             zones.forEach(z => {
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/60 transition';
+                const zoneId = Number(z.id) || 0;
                 const isActive = parseInt(z.is_active) === 1;
-                const safeName = escapeHtml(z.zone_name).replace(/'/g, "\\'");
                 const bannedVehicles = escapeHtml(String(z.restricted_vehicles || '').replace(/,/g, ', '));
 
                 tr.innerHTML = `
@@ -562,7 +568,7 @@ $csrfToken = CsrfProtection::getToken();
                         </span>
                     </td>
                     <td class="px-4 py-3 text-slate-500 dark:text-slate-400 text-[11px]">
-                        ${z.active_start_time ? `${z.active_start_time} - ${z.active_end_time}` : '24 Hours'}
+                        ${z.active_start_time ? `${escapeHtml(z.active_start_time)} - ${escapeHtml(z.active_end_time)}` : '24 Hours'}
                     </td>
                     <td class="px-4 py-3">
                         <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold ${isActive ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700'}">
@@ -571,16 +577,18 @@ $csrfToken = CsrfProtection::getToken();
                     </td>
                     <td class="px-4 py-3 text-right">
                         <div class="flex items-center justify-end gap-1.5">
-                            <button onclick="toggleZoneStatus(${z.id})" class="px-2.5 py-1 text-[11px] rounded font-semibold border ${isActive ? 'border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50' : 'border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'} transition cursor-pointer">
+                            <button type="button" data-row-action="toggle" class="px-2.5 py-1 text-[11px] rounded font-semibold border ${isActive ? 'border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50' : 'border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'} transition cursor-pointer">
                                 ${isActive ? 'Deactivate' : 'Activate'}
                             </button>
-                            <button onclick="deleteZoneEntry(${z.id}, '${safeName}')" class="px-2 py-1 text-[11px] rounded font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 transition flex items-center gap-1 cursor-pointer shadow-2xs" title="Permanently delete this ban entry">
+                            <button type="button" data-row-action="delete" class="px-2 py-1 text-[11px] rounded font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 transition flex items-center gap-1 cursor-pointer shadow-2xs" title="Permanently delete this ban entry">
                                 <svg class="w-3 h-3 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                 <span>Delete</span>
                             </button>
                         </div>
                     </td>
                 `;
+                tr.querySelector('[data-row-action="toggle"]').addEventListener('click', () => toggleZoneStatus(zoneId));
+                tr.querySelector('[data-row-action="delete"]').addEventListener('click', () => deleteZoneEntry(zoneId, String(z.zone_name || '')));
                 tbody.appendChild(tr);
             });
         }

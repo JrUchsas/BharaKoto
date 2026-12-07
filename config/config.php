@@ -35,6 +35,17 @@ if (file_exists($envFile)) {
     }
 }
 
+$envGet = static function (string $key, mixed $default = null): mixed {
+    if (array_key_exists($key, $_ENV) && $_ENV[$key] !== null) {
+        return $_ENV[$key];
+    }
+    if (array_key_exists($key, $_SERVER) && $_SERVER[$key] !== null) {
+        return $_SERVER[$key];
+    }
+    $val = getenv($key);
+    return $val !== false ? $val : $default;
+};
+
 $parseBool = static function (mixed $value, bool $default): bool {
     if ($value === null || $value === '') {
         return $default;
@@ -50,9 +61,9 @@ $parseBool = static function (mixed $value, bool $default): bool {
 return [
     'app' => [
         'name' => 'BharaKoto? BD CNG & Rickshaw Fare Estimator',
-        'env' => $_ENV['APP_ENV'] ?? 'development',
-        'debug' => $parseBool($_ENV['APP_DEBUG'] ?? null, true),
-        'demo_mode' => $parseBool($_ENV['DEMO_MODE'] ?? null, true),
+        'env' => $envGet('APP_ENV', 'development'),
+        'debug' => $parseBool($envGet('APP_DEBUG'), true),
+        'demo_mode' => $parseBool($envGet('DEMO_MODE'), true),
         'timezone' => 'Asia/Dhaka',
         'default_center' => [
             'lat' => 23.8103,
@@ -62,35 +73,38 @@ return [
         ]
     ],
     'mongodb' => [
-        'uri' => $_ENV['MONGODB_URI'] ?? 'mongodb://127.0.0.1:27017',
-        'database' => $_ENV['MONGODB_DB'] ?? $_ENV['DB_NAME'] ?? 'bd_fare_estimator',
+        'uri' => $envGet('MONGODB_URI', 'mongodb://127.0.0.1:27017'),
+        'database' => $envGet('MONGODB_DB', $envGet('DB_NAME', 'bd_fare_estimator')),
+    ],
+    'security' => [
+        'allowed_origin' => $envGet('ALLOWED_ORIGIN', ''),
     ],
     // Legacy MySQL config (used only by database/migrate_mysql_to_mongodb.php)
     'db' => [
-        'host' => $_ENV['DB_HOST'] ?? '127.0.0.1',
-        'port' => (int)($_ENV['DB_PORT'] ?? 3306),
-        'database' => $_ENV['DB_NAME'] ?? 'bd_fare_estimator',
-        'username' => $_ENV['DB_USER'] ?? 'root',
-        'password' => $_ENV['DB_PASS'] ?? '',
+        'host' => $envGet('DB_HOST', '127.0.0.1'),
+        'port' => (int)$envGet('DB_PORT', 3306),
+        'database' => $envGet('DB_NAME', 'bd_fare_estimator'),
+        'username' => $envGet('DB_USER', 'root'),
+        'password' => $envGet('DB_PASS', ''),
         'charset' => 'utf8mb4',
         'collation' => 'utf8mb4_unicode_ci',
     ],
     'apis' => [
         // OpenRouteService: https://openrouteservice.org/
         // If empty or DEMO_MODE, smart simulated Dhaka routing is used
-        'ors_key' => $_ENV['ORS_API_KEY'] ?? 'DEMO_MODE',
+        'ors_key' => $envGet('ORS_API_KEY', 'DEMO_MODE'),
 
         // Barikoi Places API: https://barikoi.com/
-        'barikoi_key' => $_ENV['BARIKOI_API_KEY'] ?? '',
+        'barikoi_key' => $envGet('BARIKOI_API_KEY', ''),
 
         // OpenWeatherMap API: https://openweathermap.org/
-        'openweather_key' => $_ENV['OPENWEATHER_API_KEY'] ?? '',
+        'openweather_key' => $envGet('OPENWEATHER_API_KEY', ''),
         'weather_dhaka_coords' => [
             'lat' => 23.8103,
             'lon' => 90.4125,
         ],
 
         // CARTO Basemaps API: https://carto.com/basemaps/
-        'carto_key' => $_ENV['CARTO_API_KEY'] ?? 'cb1_519h_1_c1d2124a1fd5cd6e4ca3528d',
+        'carto_key' => $envGet('CARTO_API_KEY', 'cb1_519h_1_c1d2124a1fd5cd6e4ca3528d'),
     ]
 ];

@@ -1,20 +1,13 @@
 <?php
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
-
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../src/FareEstimatorService.php';
+require_once __DIR__ . '/../../src/Security.php';
 require_once __DIR__ . '/../../src/RateLimiter.php';
+
+Security::sendApiHeaders('GET, POST, OPTIONS');
 
 // Rate limiting: 30 requests per minute per IP
 RateLimiter::enforce('estimate', 30, 60);
@@ -39,10 +32,16 @@ try {
     $destLng   = filter_var($input['dest_lng'] ?? null, FILTER_VALIDATE_FLOAT);
     $vehicle   = trim((string)($input['vehicle_type'] ?? 'pedal_rickshaw'));
 
-    $overridePeak = isset($input['is_peak_hour']) ? (bool)$input['is_peak_hour'] : null;
-    $overrideRain = isset($input['is_raining']) ? (bool)$input['is_raining'] : null;
+    $overridePeak = array_key_exists('is_peak_hour', $input)
+        ? filter_var($input['is_peak_hour'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+        : null;
+    $overrideRain = array_key_exists('is_raining', $input)
+        ? filter_var($input['is_raining'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+        : null;
 
-    if ($originLat === false || $originLng === false || $destLat === false || $destLng === false) {
+    if ($originLat === false || $originLng === false || $destLat === false || $destLng === false
+        || $originLat < -90 || $originLat > 90 || $destLat < -90 || $destLat > 90
+        || $originLng < -180 || $originLng > 180 || $destLng < -180 || $destLng > 180) {
         http_response_code(400);
         echo json_encode([
             'status' => 'error',
@@ -79,12 +78,9 @@ try {
 
 } catch (Throwable $e) {
     http_response_code(500);
-    // Sanitize error message - don't expose internal details
-    $config = require __DIR__ . '/../../config/config.php';
-    $message = ($config['app']['debug'] ?? false) ? $e->getMessage() : 'Internal server error. Please try again.';
     error_log('Estimate API Error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     echo json_encode([
         'status' => 'error',
-        'message' => $message
+        'message' => Security::jsonErrorMessage($e)
     ]);
 }

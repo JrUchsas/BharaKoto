@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../src/Security.php';
 require_once __DIR__ . '/../src/CsrfProtection.php';
+Security::sendPageHeaders();
 $csrfToken = CsrfProtection::getToken();
 ?>
 <!DOCTYPE html>
@@ -1451,8 +1453,13 @@ $csrfToken = CsrfProtection::getToken();
                 document.getElementById('warningBody').textContent = `This corridor intersects a restricted VIP zone. A detour has been mapped around the zone for ${res.vehicle.en}.`;
                 
                 if (res.transfer_hints && res.transfer_hints.length > 0) {
-                    document.getElementById('transferHint').innerHTML = `💡 <b>Transfer Hint:</b> ${res.transfer_hints[0]}`;
-                    document.getElementById('transferHint').classList.remove('hidden');
+                    const hintEl = document.getElementById('transferHint');
+                    hintEl.textContent = '';
+                    const labelEl = document.createElement('b');
+                    labelEl.textContent = '💡 Transfer Hint: ';
+                    hintEl.appendChild(labelEl);
+                    hintEl.appendChild(document.createTextNode(String(res.transfer_hints[0])));
+                    hintEl.classList.remove('hidden');
                 } else {
                     document.getElementById('transferHint').classList.add('hidden');
                 }
@@ -1666,15 +1673,17 @@ $csrfToken = CsrfProtection::getToken();
             const maxCount = Math.max(...distribution.map(d => d.count));
 
             distribution.forEach(d => {
-                const pct = (d.count / maxCount) * 100;
+                const bucket = Number(d.bucket) || 0;
+                const count = Number(d.count) || 0;
+                const pct = Math.max(0, Math.min(100, (count / maxCount) * 100));
                 const bar = document.createElement('div');
                 bar.className = 'flex items-center gap-2';
                 bar.innerHTML = `
-                    <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 w-14 text-right">৳ ${d.bucket}-${d.bucket + 9}</span>
+                    <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 w-14 text-right">৳ ${bucket}-${bucket + 9}</span>
                     <div class="flex-1 h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                         <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
                     </div>
-                    <span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 w-10">${d.count}</span>
+                    <span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 w-10">${count}</span>
                 `;
                 container.appendChild(bar);
             });
@@ -1704,12 +1713,13 @@ $csrfToken = CsrfProtection::getToken();
                 if (r.weather_condition === 'rain') conditions.push('<span class="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 rounded text-[9px]">Rain</span>');
                 if (r.traffic_condition === 'heavy_jam') conditions.push('<span class="px-1.5 py-0.5 bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 rounded text-[9px]">Heavy Jam</span>');
 
-                const votes = r.upvotes - r.downvotes;
+                const votes = (Number(r.upvotes) || 0) - (Number(r.downvotes) || 0);
+                const farePaid = Number(r.fare_paid_bdt) || 0;
                 const voteColor = votes > 0 ? 'text-emerald-700 dark:text-emerald-400' : (votes < 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400');
 
                 tr.innerHTML = `
-                    <td class="px-2 py-1.5 text-slate-700 dark:text-slate-300">${dateStr}</td>
-                    <td class="px-2 py-1.5 text-right font-bold text-slate-800 dark:text-slate-100">৳ ${r.fare_paid_bdt}</td>
+                    <td class="px-2 py-1.5 text-slate-700 dark:text-slate-300">${escapeHtml(dateStr)}</td>
+                    <td class="px-2 py-1.5 text-right font-bold text-slate-800 dark:text-slate-100">৳ ${farePaid}</td>
                     <td class="px-2 py-1.5 text-center">${conditions.join(' ') || '<span class="text-slate-400 dark:text-slate-500 text-[9px]">Normal</span>'}</td>
                     <td class="px-2 py-1.5 text-center ${voteColor} font-bold">${votes > 0 ? '+' : ''}${votes}</td>
                 `;

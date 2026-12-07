@@ -1,21 +1,14 @@
 <?php
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
-
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../src/FareEstimatorService.php';
+require_once __DIR__ . '/../../src/Security.php';
 require_once __DIR__ . '/../../src/CsrfProtection.php';
 require_once __DIR__ . '/../../src/RateLimiter.php';
+
+Security::sendApiHeaders('GET, POST, OPTIONS');
 
 // Rate limiting: 30 requests per minute per IP for crowdsourced fares
 RateLimiter::enforce('crowdsourced', 30, 60);
@@ -104,10 +97,13 @@ try {
             exit;
         }
 
-        // Action: Vote on existing submission
+        // Action: Vote on existing submission (voter bound to server session, never client user_id)
         if (isset($data['action']) && $data['action'] === 'vote') {
             $fareId = (int)($data['fare_id'] ?? 0);
-            $userId = (int)($data['user_id'] ?? 1);
+            if (empty($_SESSION['bharakoto_voter_id'])) {
+                $_SESSION['bharakoto_voter_id'] = random_int(100000, 999999999);
+            }
+            $userId = (int)$_SESSION['bharakoto_voter_id'];
             $voteType = trim((string)($data['vote_type'] ?? 'accurate'));
 
             if ($fareId <= 0 || !in_array($voteType, ['accurate', 'overpaid', 'too_low_fake'], true)) {
@@ -145,8 +141,8 @@ try {
         }
 
         // Action: Submit Fare Paid
-        $originName = trim((string)($data['origin_name'] ?? 'Dhaka'));
-        $destName   = trim((string)($data['dest_name'] ?? 'Dhaka'));
+        $originName = mb_substr(trim((string)($data['origin_name'] ?? 'Dhaka')), 0, 150) ?: 'Dhaka';
+        $destName   = mb_substr(trim((string)($data['dest_name'] ?? 'Dhaka')), 0, 150) ?: 'Dhaka';
         $originLat  = filter_var($data['origin_lat'] ?? null, FILTER_VALIDATE_FLOAT);
         $originLng  = filter_var($data['origin_lng'] ?? null, FILTER_VALIDATE_FLOAT);
         $destLat    = filter_var($data['dest_lat'] ?? null, FILTER_VALIDATE_FLOAT);
@@ -159,7 +155,7 @@ try {
         $isPeak  = !empty($data['is_peak_hour']);
 
         $phone = trim((string)($data['phone'] ?? ''));
-        $name  = trim((string)($data['name'] ?? 'Anonymous Commuter'));
+        $name  = mb_substr(trim((string)($data['name'] ?? 'Anonymous Commuter')), 0, 100) ?: 'Anonymous Commuter';
 
         if ($phone !== '' && !preg_match('/^01[3-9]\d{8}$/', $phone)) {
             http_response_code(400);
@@ -170,11 +166,14 @@ try {
             exit;
         }
 
-        if ($originLat === false || $originLng === false || $destLat === false || $destLng === false || $farePaid === false || $farePaid <= 0) {
+        if ($originLat === false || $originLng === false || $destLat === false || $destLng === false
+            || $originLat < -90 || $originLat > 90 || $destLat < -90 || $destLat > 90
+            || $originLng < -180 || $originLng > 180 || $destLng < -180 || $destLng > 180
+            || $farePaid === false || !is_finite($farePaid) || $farePaid < 5 || $farePaid > 10000) {
             http_response_code(400);
             echo json_encode([
                 'status' => 'error',
-                'message' => 'Origin, destination coordinates, and valid fare amount (BDT) are required.'
+                'message' => 'Valid coordinates and fare amount (5 - 10,000 BDT) are required.'
             ]);
             exit;
         }

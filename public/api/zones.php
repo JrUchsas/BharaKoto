@@ -1,22 +1,15 @@
 <?php
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS, DELETE');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
-
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../src/Security.php';
 require_once __DIR__ . '/../../src/CsrfProtection.php';
 require_once __DIR__ . '/../../src/RateLimiter.php';
 
 use MongoDB\BSON\Regex;
+
+Security::sendApiHeaders('GET, POST, OPTIONS, DELETE');
 
 // Rate limiting: 30 requests per minute per IP for zone management
 RateLimiter::enforce('zones', 30, 60);
@@ -211,12 +204,24 @@ try {
         }
 
         // Validation for new zone
-        $zoneName = trim((string)($data['zone_name'] ?? ''));
-        $city = trim((string)($data['city'] ?? 'Dhaka'));
+        $zoneName = mb_substr(trim((string)($data['zone_name'] ?? '')), 0, 150);
+        $city = mb_substr(trim((string)($data['city'] ?? 'Dhaka')), 0, 50) ?: 'Dhaka';
         $restrictionType = trim((string)($data['restriction_type'] ?? 'vip_road_ban'));
-        $transferHint = trim((string)($data['transfer_hint'] ?? ''));
+        $validTypes = ['vip_road_ban', 'flyover_ban', 'time_based_ban', 'one_way'];
+        if (!in_array($restrictionType, $validTypes, true)) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => 'Invalid restriction type.']);
+            exit;
+        }
+        $transferHint = mb_substr(trim((string)($data['transfer_hint'] ?? '')), 0, 255);
         $startTime = !empty($data['active_start_time']) ? trim((string)$data['active_start_time']) : null;
         $endTime = !empty($data['active_end_time']) ? trim((string)$data['active_end_time']) : null;
+        $timePattern = '/^\d{2}:\d{2}(:\d{2})?$/';
+        if (($startTime !== null && !preg_match($timePattern, $startTime)) || ($endTime !== null && !preg_match($timePattern, $endTime))) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => 'Invalid time format. Expected HH:MM or HH:MM:SS.']);
+            exit;
+        }
 
         if ($zoneName === '') {
             http_response_code(400);
@@ -250,9 +255,9 @@ try {
         }
 
         $ring = $polygon['coordinates'][0];
-        if (count($ring) < 4) {
+        if (count($ring) < 4 || count($ring) > 5000) {
             http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'Polygon must contain at least 4 coordinate pairs.']);
+            echo json_encode(['status' => 'error', 'message' => 'Polygon must contain between 4 and 5000 coordinate pairs.']);
             exit;
         }
 
@@ -264,9 +269,16 @@ try {
         }
 
         foreach ($ring as $pt) {
-            if (!is_numeric($pt[0]) || !is_numeric($pt[1])) {
+            if (!is_array($pt) || count($pt) < 2 || !is_numeric($pt[0]) || !is_numeric($pt[1])) {
                 http_response_code(400);
                 echo json_encode(['status' => 'error', 'message' => 'Coordinate values must be numeric [lng, lat].']);
+                exit;
+            }
+            $ptLng = (float)$pt[0];
+            $ptLat = (float)$pt[1];
+            if ($ptLat < -90 || $ptLat > 90 || $ptLng < -180 || $ptLng > 180) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Polygon coordinates out of valid range.']);
                 exit;
             }
         }
