@@ -75,7 +75,16 @@ $csrfToken = CsrfProtection::getToken();
     <!-- Chart.js for Fare History Trends -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
-        #map { min-height: 480px; height: 100%; width: 100%; z-index: 10; }
+        #map { height: 320px; min-height: 320px; width: 100%; z-index: 10; }
+        @media (min-width: 640px) {
+            #map { height: 430px; min-height: 430px; }
+        }
+        @media (min-width: 1024px) {
+            #map { height: 540px; min-height: 520px; }
+        }
+        .leaflet-popup-content {
+            max-width: min(270px, 76vw) !important;
+        }
         .custom-popup .leaflet-popup-content-wrapper {
             border-radius: 0.75rem;
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
@@ -128,24 +137,24 @@ $csrfToken = CsrfProtection::getToken();
         }
     </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors duration-200 overflow-x-hidden">
 
     <!-- Top Navigation Bar -->
     <header class="bg-bdgreen-800 text-white shadow-md sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cngyellow-400 to-amber-500 flex items-center justify-center shadow-inner text-slate-900 font-extrabold text-xl">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-cngyellow-400 to-amber-500 flex items-center justify-center shadow-inner text-slate-900 font-extrabold text-lg sm:text-xl">
                     ভ
                 </div>
-                <div>
-                    <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-xl font-bold tracking-tight flex items-center gap-1.5 sm:gap-2 flex-wrap">
                         <span>BharaKoto?</span>
-                        <span class="text-xs bg-cngyellow-400 text-slate-900 font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">Dhaka Edition</span>
+                        <span class="text-[10px] sm:text-xs bg-cngyellow-400 text-slate-900 font-semibold px-1.5 sm:px-2 py-0.5 rounded-full uppercase tracking-wider">Dhaka</span>
                     </h1>
-                    <p class="text-xs text-bdgreen-100">CNG & Rickshaw Fare Estimator with VIP Road Avoidance</p>
+                    <p class="hidden sm:block text-xs text-bdgreen-100 truncate">CNG & Rickshaw Fare Estimator with VIP Road Avoidance</p>
                 </div>
             </div>
-            <div class="flex items-center space-x-2 sm:space-x-3">
+            <div class="flex items-center space-x-1.5 sm:space-x-3 shrink-0">
                 <!-- Theme Toggle Button -->
                 <button type="button" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle Dark / Light Mode"
                     class="inline-flex items-center justify-center p-2 rounded-lg text-slate-100 hover:text-white bg-bdgreen-700 hover:bg-bdgreen-600 border border-bdgreen-500 transition shadow-sm cursor-pointer" title="Toggle Dark / Light Mode">
@@ -156,17 +165,19 @@ $csrfToken = CsrfProtection::getToken();
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                     </svg>
                 </button>
-                <a href="admin-zones.php" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-bdgreen-700 hover:bg-bdgreen-600 px-3 py-2 rounded-lg border border-bdgreen-500 transition shadow-sm">
-                    <svg class="w-4 h-4 text-cngyellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="admin-zones.php" class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold bg-bdgreen-700 hover:bg-bdgreen-600 px-2.5 sm:px-3 py-2 rounded-lg border border-bdgreen-500 transition shadow-sm">
+                    <svg class="w-4 h-4 text-cngyellow-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                     </svg>
-                    <span>VIP Road Admin</span>
+                    <span class="hidden sm:inline">VIP Road Admin</span>
+                    <span class="sm:hidden">Admin</span>
                 </a>
-                <button onclick="openModal()" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-cngyellow-500 hover:bg-cngyellow-400 text-slate-950 px-3 py-2 rounded-lg transition shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button onclick="openModal()" class="inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-semibold bg-cngyellow-500 hover:bg-cngyellow-400 text-slate-950 px-2.5 sm:px-3 py-2 rounded-lg transition shadow-sm cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
-                    <span>Log Paid Fare</span>
+                    <span class="hidden sm:inline">Log Paid Fare</span>
+                    <span class="sm:hidden">Log Fare</span>
                 </button>
             </div>
         </div>
@@ -182,13 +193,13 @@ $csrfToken = CsrfProtection::getToken();
 
 
                 <!-- Input Form Panel -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
                     
                     <!-- Origin Input -->
                     <div class="relative">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center justify-between">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
                             <span class="flex items-center gap-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 shrink-0"></span>
                                 Origin (কোথা থেকে)
                             </span>
                             <div class="flex items-center gap-1.5">
@@ -199,7 +210,7 @@ $csrfToken = CsrfProtection::getToken();
                             </div>
                         </label>
                         <div class="flex gap-1.5">
-                            <div class="relative flex-1">
+                            <div class="relative flex-1 min-w-0">
                                 <input type="text" id="originInput" placeholder="Type or click map to select origin..." 
                                     class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-bdgreen-500 focus:border-bdgreen-500 transition shadow-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:bg-white dark:focus:bg-slate-800 pr-8"
                                     autocomplete="off" />
@@ -223,7 +234,7 @@ $csrfToken = CsrfProtection::getToken();
                     </div>
 
                     <!-- Swap Directions & Clear Row -->
-                    <div class="flex items-center justify-between px-1 py-0.5 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1 py-0.5 text-xs">
                         <button type="button" onclick="swapOriginAndDest()" class="text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 px-2 py-1 rounded-lg transition cursor-pointer" title="Swap Origin and Destination">
                             <span class="text-sm">⇅</span>
                             <span>Swap Route Directions</span>
@@ -235,9 +246,9 @@ $csrfToken = CsrfProtection::getToken();
 
                     <!-- Destination Input -->
                     <div class="relative">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center justify-between">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
                             <span class="flex items-center gap-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-bdred-500 ring-2 ring-red-200"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-bdred-500 ring-2 ring-red-200 shrink-0"></span>
                                 Destination (কোথায় যাবেন)
                             </span>
                             <div class="flex items-center gap-1.5">
@@ -247,8 +258,8 @@ $csrfToken = CsrfProtection::getToken();
                                 </button>
                             </div>
                         </label>
-                        <div class="flex gap-2">
-                            <div class="relative flex-1">
+                        <div class="flex gap-1.5 sm:gap-2">
+                            <div class="relative flex-1 min-w-0">
                                 <input type="text" id="destInput" placeholder="Type or click map to select destination..." 
                                     class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-bdgreen-500 focus:border-bdgreen-500 transition shadow-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:bg-white dark:focus:bg-slate-800 pr-8"
                                     autocomplete="off" />
@@ -313,7 +324,7 @@ $csrfToken = CsrfProtection::getToken();
                     </div>
 
                     <!-- Condition Overrides (Dhaka Jam & Monsoon) -->
-                    <div class="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+                    <div class="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2.5 text-xs">
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" id="peakHourToggle" onchange="calculateFareEstimate(false); saveAppState();" class="rounded text-bdgreen-600 focus:ring-bdgreen-500 dark:bg-slate-900 dark:border-slate-600 w-4 h-4 cursor-pointer" />
                             <span class="font-medium text-slate-700 dark:text-slate-300">Peak Hour/পিক আওয়ার (+২০%)</span>
@@ -353,34 +364,34 @@ $csrfToken = CsrfProtection::getToken();
                     </div>
 
                     <!-- Primary Fare Breakdown Card -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                             <div>
                                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Estimated Trip Details</span>
                                 <div class="text-sm font-semibold text-slate-800 dark:text-slate-100" id="routeSummaryText">2.8 km • ~18 mins</div>
                             </div>
-                            <div class="flex items-center gap-1.5" id="surgeBadges">
+                            <div class="flex flex-wrap items-center gap-1.5" id="surgeBadges">
                                 <!-- Peak / Rain badges -->
                             </div>
                         </div>
 
                         <!-- Street / Mama Rate Highlight -->
-                        <div class="my-4 bg-gradient-to-br from-bdgreen-50 to-emerald-100/50 dark:from-emerald-950/40 dark:to-slate-900 p-4 rounded-xl border border-bdgreen-200/80 dark:border-emerald-800/60 flex items-center justify-between">
+                        <div class="my-4 bg-gradient-to-br from-bdgreen-50 to-emerald-100/50 dark:from-emerald-950/40 dark:to-slate-900 p-3.5 sm:p-4 rounded-xl border border-bdgreen-200/80 dark:border-emerald-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
-                                <span class="text-xs font-bold uppercase tracking-wider text-bdgreen-800 dark:text-emerald-300 flex items-center gap-1">
+                                <span class="text-xs font-bold uppercase tracking-wider text-bdgreen-800 dark:text-emerald-300 flex flex-wrap items-center gap-1.5">
                                     <span>Real Street / "Mama" Fare</span>
                                     <span class="bg-bdgreen-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">5-Tk Rounding</span>
                                 </span>
                                 <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">What the driver will typically demand</p>
                             </div>
-                            <div class="text-right">
-                                <div class="text-3xl font-black text-bdgreen-900 dark:text-emerald-200" id="streetFareDisplay">৳ 85</div>
+                            <div class="sm:text-right">
+                                <div class="text-2xl sm:text-3xl font-black text-bdgreen-900 dark:text-emerald-200" id="streetFareDisplay">৳ 85</div>
                                 <span class="text-[11px] font-semibold text-bdgreen-700 dark:text-emerald-400">Fair Dhaka Price</span>
                             </div>
                         </div>
 
                         <!-- Bargaining Range -->
-                        <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                             <div class="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
                                 <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">Bargaining Window (দরদাম)</span>
                                 <div class="text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5" id="bargainRangeDisplay">৳ 80 - ৳ 100</div>
@@ -394,22 +405,22 @@ $csrfToken = CsrfProtection::getToken();
                         </div>
 
                         <!-- Crowdsourced Community Badge -->
-                        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="text-lg">👥</span>
+                        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-lg shrink-0">👥</span>
                                 <div>
                                     <div class="text-xs font-bold text-amber-900 dark:text-amber-200" id="crowdAvgTitle">Community Average: ৳ 90</div>
                                     <div class="text-[11px] text-amber-700 dark:text-amber-400" id="crowdSubmissionsCount">Based on 3 recent commuter logs</div>
                                 </div>
                             </div>
-                            <button onclick="openModal()" class="text-xs font-semibold text-amber-900 dark:text-amber-200 bg-amber-200 dark:bg-amber-800/60 hover:bg-amber-300 dark:hover:bg-amber-700 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            <button onclick="openModal()" class="shrink-0 text-xs font-semibold text-amber-900 dark:text-amber-200 bg-amber-200 dark:bg-amber-800/60 hover:bg-amber-300 dark:hover:bg-amber-700 px-3 py-1.5 rounded-lg transition cursor-pointer">
                                 Log Yours
                             </button>
                         </div>
 
                         <!-- Fare History Panel -->
-                        <div id="fareHistoryPanel" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-                            <div class="flex items-center justify-between">
+                        <div id="fareHistoryPanel" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3 mt-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
                                     <span class="text-lg">📈</span>
                                     <span>Fare History & Trends</span>
@@ -482,12 +493,12 @@ $csrfToken = CsrfProtection::getToken();
             <div class="lg:col-span-7">
                 <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden relative">
                     
-                    <!-- Map Toolbar Info Overlay -->
-                    <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                        <label class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-3 py-1.5 rounded-xl shadow-md border border-red-200 dark:border-red-900 text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2 pointer-events-auto cursor-pointer select-none">
-                            <input type="checkbox" id="toggleVipZonesLayer" checked onchange="toggleVipZonesVisibility(this.checked)" class="rounded text-red-600 focus:ring-red-500 w-3.5 h-3.5" />
-                            <span class="w-3.5 h-1.5 rounded-full bg-red-600 inline-block shadow-sm"></span>
-                            <span class="text-red-950 dark:text-red-300 font-bold">DMP Official Banned Roads</span>
+                    <!-- Map Toolbar Info Overlay (offset from left so Leaflet zoom controls stay clickable on mobile) -->
+                    <div class="absolute top-2.5 left-12 sm:left-14 right-2.5 sm:right-3 z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pointer-events-none">
+                        <label class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-2.5 sm:px-3 py-1.5 rounded-xl shadow-md border border-red-200 dark:border-red-900 text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 sm:gap-2 pointer-events-auto cursor-pointer select-none">
+                            <input type="checkbox" id="toggleVipZonesLayer" checked onchange="toggleVipZonesVisibility(this.checked)" class="rounded text-red-600 focus:ring-red-500 w-3.5 h-3.5 shrink-0" />
+                            <span class="w-3 h-1.5 rounded-full bg-red-600 inline-block shadow-sm shrink-0"></span>
+                            <span class="text-red-950 dark:text-red-300 font-bold truncate">DMP Banned Roads</span>
                         </label>
                         <div class="flex items-center gap-2 pointer-events-auto">
                             <div id="mapPickingIndicator" class="hidden bg-emerald-600 text-white px-3 py-1.5 rounded-xl shadow-md text-xs font-bold animate-pulse">
@@ -530,8 +541,8 @@ $csrfToken = CsrfProtection::getToken();
     </main>
 
     <!-- "Log What You Paid" Modal -->
-    <div id="paidFareModal" class="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 relative animate-in fade-in duration-200 text-slate-800 dark:text-slate-100">
+    <div id="paidFareModal" class="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 relative animate-in fade-in duration-200 text-slate-800 dark:text-slate-100">
             <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
@@ -556,7 +567,7 @@ $csrfToken = CsrfProtection::getToken();
                     </select>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Origin Landmark</label>
                         <input type="text" id="modalOrigin" required placeholder="e.g. Farmgate" class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100" />
@@ -575,7 +586,7 @@ $csrfToken = CsrfProtection::getToken();
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Weather</label>
                         <select id="modalWeather" class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
@@ -722,6 +733,10 @@ $csrfToken = CsrfProtection::getToken();
 
             // Store references for theme switching
             window.bharakotoTileLayers = { standard: mapTiles };
+
+            window.addEventListener('resize', () => {
+                if (map) map.invalidateSize();
+            });
 
             zonesLayerGroup = L.layerGroup().addTo(map);
 

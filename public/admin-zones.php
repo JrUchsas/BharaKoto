@@ -68,7 +68,16 @@ $csrfToken = CsrfProtection::getToken();
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
     <style>
-        #adminMap { height: 500px; width: 100%; border-radius: 1rem; }
+        #adminMap { height: 340px; width: 100%; border-radius: 1rem; }
+        @media (min-width: 640px) {
+            #adminMap { height: 440px; }
+        }
+        @media (min-width: 1024px) {
+            #adminMap { height: 500px; }
+        }
+        .leaflet-popup-content {
+            max-width: min(270px, 76vw) !important;
+        }
         /* Custom scrollbars */
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; }
@@ -131,24 +140,24 @@ $csrfToken = CsrfProtection::getToken();
         }
     </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors duration-200 overflow-x-hidden">
 
     <!-- Top Navigation -->
     <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <a href="index.php" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-inner">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+                <a href="index.php" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-black text-lg sm:text-xl shadow-inner">
                     ভ
                 </a>
-                <div>
-                    <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
-                        <span>VIP Restricted Zones & Flyovers</span>
-                        <span class="text-[10px] bg-orange-500 text-white font-bold px-2 py-0.5 rounded-full uppercase">Admin Tool</span>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg font-bold tracking-tight flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                        <span class="truncate">VIP Restricted Zones</span>
+                        <span class="text-[10px] bg-orange-500 text-white font-bold px-2 py-0.5 rounded-full uppercase">Admin</span>
                     </h1>
-                    <p class="text-xs text-slate-400">Draw VIP road bans & flyover restrictions on Dhaka's map</p>
+                    <p class="hidden sm:block text-xs text-slate-400 truncate">Draw VIP road bans & flyover restrictions on Dhaka's map</p>
                 </div>
             </div>
-            <div class="flex items-center space-x-2 sm:space-x-3">
+            <div class="flex items-center space-x-1.5 sm:space-x-3 shrink-0">
                 <!-- Theme Toggle Button -->
                 <button type="button" id="adminThemeToggleBtn" onclick="toggleTheme()" aria-label="Toggle Dark / Light Mode"
                     class="inline-flex items-center justify-center p-2 rounded-lg text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition shadow-sm cursor-pointer" title="Toggle Dark / Light Mode">
@@ -159,22 +168,23 @@ $csrfToken = CsrfProtection::getToken();
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                     </svg>
                 </button>
-                <a href="index.php" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg border border-slate-700 transition">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                    <span>Back to Fare Estimator</span>
+                <a href="index.php" class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold bg-slate-800 hover:bg-slate-700 px-2.5 sm:px-3 py-2 rounded-lg border border-slate-700 transition">
+                    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    <span class="hidden sm:inline">Back to Fare Estimator</span>
+                    <span class="sm:hidden">Estimator</span>
                 </a>
             </div>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
             
             <!-- LEFT COLUMN: Draw & Save Restricted Zone Form -->
             <div class="lg:col-span-5 space-y-4">
                 
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
                         <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-2">
                             <span>✏️ Add New Restricted Zone</span>
                         </h2>
@@ -267,13 +277,13 @@ $csrfToken = CsrfProtection::getToken();
             <!-- RIGHT COLUMN: Map with Leaflet.Draw + Existing Zones Table -->
             <div class="lg:col-span-7 space-y-6">
                 
-                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4">
-                    <div class="flex items-center justify-between mb-3">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-3 sm:p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-orange-500 animate-ping"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-orange-500 animate-ping shrink-0"></span>
                             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Interactive VIP Road Drawing Canvas</h2>
                         </div>
-                        <span class="text-xs text-slate-500 dark:text-slate-400">Click the polygon button in the toolbar to trace a road segment</span>
+                        <span class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Click the polygon button in the toolbar to trace a road segment</span>
                     </div>
 
                     <!-- Map Container -->
@@ -282,7 +292,7 @@ $csrfToken = CsrfProtection::getToken();
 
                 <!-- Existing Zones Table -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
-                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Active Restricted Zones in Dhaka</h3>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">Official DMP/DTCA rickshaw-free arterial corridors and custom zones</p>
@@ -304,7 +314,7 @@ $csrfToken = CsrfProtection::getToken();
                         </div>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
+                        <table class="w-full min-w-[600px] text-left text-xs">
                             <thead class="bg-slate-50 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
                                 <tr>
                                     <th class="px-4 py-3">Zone Name</th>
@@ -399,6 +409,10 @@ $csrfToken = CsrfProtection::getToken();
 
             // Store references for theme switching
             window.bharakotoAdminTileLayers = { standard: mapTiles };
+
+            window.addEventListener('resize', () => {
+                if (adminMap) adminMap.invalidateSize();
+            });
 
             existingZonesLayer = L.layerGroup().addTo(adminMap);
             drawnItems = new L.FeatureGroup().addTo(adminMap);
