@@ -1,5 +1,6 @@
 # Vendor dependencies
 /vendor/
+/node_modules/
 
 # Temporary / cache storage
 /storage/

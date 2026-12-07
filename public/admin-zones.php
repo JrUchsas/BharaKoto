@@ -41,29 +41,8 @@ $csrfToken = CsrfProtection::getToken();
             } catch (e) {}
         })();
     </script>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        bdgreen: {
-                            50: '#ecfdf5',
-                            600: '#059669',
-                            700: '#047857',
-                            800: '#065f46',
-                        },
-                        cngyellow: {
-                            400: '#facc15',
-                            500: '#eab308',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Compiled Tailwind CSS -->
+    <link rel="stylesheet" href="assets/app.css" />
     <!-- Leaflet & Leaflet.draw CDN -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

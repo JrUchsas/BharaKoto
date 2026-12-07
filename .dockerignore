@@ -4,6 +4,7 @@
 .env.local
 .planning
 vendor
+node_modules
 storage
 *.log
 Thumbs.db
